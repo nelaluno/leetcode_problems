@@ -8,9 +8,11 @@ class Cashier:
 
     def getBill(self, product: list[int], amount: list[int]) -> float:
         self.customer_ind += 1
-        bill_discount = 1 if self.customer_ind % self.n else self.discount
-        
-        return bill_discount * sum([self.prices[pr] * am for pr, am in zip(product, amount)])
+        bill =  sum([self.prices[pr] * am for pr, am in zip(product, amount)])
+        if self.customer_ind % self.n:
+            return bill
+        else:
+            return bill * self.discount 
 
 
 # Your Cashier object will be instantiated and called as such:
