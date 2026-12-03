@@ -1,57 +1,54 @@
 from copy import deepcopy
-class Node:
-    def __init__(self, index):
-        self.index = index
-        self.links = set()
-
-    def link(self, other):
-        self.links.add(other)
-        other.links.add(self)
-
-def find_subgraph(node, subgraph=None):   
-    if subgraph is None:
-        subgraph = set()
-
-    subgraph.add(node)
-
-    for link in node.links:
-        if link in subgraph:
-            continue
-        subgraph.add(link)
-        find_subgraph(link, subgraph)
-
-    return subgraph
-
 
 class Solution:
     def smallestStringWithSwaps(self, s: str, pairs: list[list[int]]) -> str:
         if not pairs:
             return s
-        
-        best_index_order = sorted(zip(s, list(range(len(s)))), key=lambda x: x[0])
-                
-        nodes = {}
+                       
+        unions = []
+        ind_union = {}
         for a, b in pairs:
-            if a not in nodes:
-                nodes[a] = Node(a)
+            un_a_ind, un_b_ind = ind_union.get(a), ind_union.get(b)
 
-            if b not in nodes:
-                nodes[b] = Node(b)
-
-            nodes[a].link(nodes[b])
-
-        new_string = [None] * len(s)
-        for index in range(len(s)):
-            if index not in nodes or not nodes[index].links:
-                new_string[index] = s[index]
+            if un_a_ind is None and un_b_ind is None:
+                unions.append({a, b})
+                ind_union[a] = len(unions) - 1
+                ind_union[b] = len(unions) - 1
                 continue
             
-            if not new_string[index]:
-                subgraph = find_subgraph(nodes[index])
-                swaps = sorted(list(map(lambda x: x.index, subgraph)))
-                best_order = sorted(swaps, key=lambda i: s[i])
-                for ind, char_ind in zip(swaps, best_order):
-                    new_string[ind] = s[char_ind]
+            if un_a_ind == un_b_ind:
+                continue
             
+            if un_a_ind is None:
+                unions[un_b_ind].add(a)
+                ind_union[a] = un_b_ind
+                continue
+
+            if un_b_ind is None:
+                unions[un_a_ind].add(b)
+                ind_union[b] = un_a_ind
+                continue 
+            
+            if len(unions[un_a_ind]) >= len(unions[un_b_ind]):
+                main_ind, empty_ind = un_a_ind, un_b_ind
+            else:
+                main_ind, empty_ind = un_b_ind, un_a_ind
+            
+            unions[main_ind].update(unions[empty_ind])
+            for ind in unions[empty_ind]:
+                ind_union[ind] = main_ind
+            unions[empty_ind] = {}
+            
+            
+
+        new_string = list(s)
+        for union in unions:
+            if not union:
+                continue
+            swaps = sorted(list(union))
+            best_order = sorted(union, key=lambda i: s[i])
+            for ind, char_ind  in zip(swaps, best_order):
+                new_string[ind] = s[char_ind]
+
         return "".join(new_string)
             
